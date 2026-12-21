@@ -207,7 +207,9 @@
             </v-window-item>
           </v-window>
           <v-card class="mt-4">
-            <v-card-title class="text-subtitle-1">Metadata (JSON)</v-card-title>
+            <v-card-title class="text-subtitle-1">
+              Metadata (JSON)
+            </v-card-title>
             <v-card-text>
               <v-textarea
                 v-model="metadataText"
