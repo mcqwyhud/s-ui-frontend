@@ -43,6 +43,16 @@ describe('cloneInbound', () => {
     expect(original.listen_port).toBe(30608)
   })
 
+  it('preserves opaque metadata when cloning an inbound', () => {
+    const original = createInbound(InTypes.VLESS, {
+      id: 7,
+      tag: 'vless-abc',
+      metadata: { nodeType: 'residential', nested: { autoAssign: true }, labels: ['home', 'static'] },
+    })
+    const copy = cloneInbound(original, 'vless-xyz', 52482)
+    expect(copy.metadata).toEqual(original.metadata)
+  })
+
   it('works for an inbound without addrs', () => {
     const plain = createInbound(InTypes.Mixed, { id: 3, tag: 'mixed-1', listen_port: 1080 })
     const copy = cloneInbound(plain, 'mixed-2', 2080)
