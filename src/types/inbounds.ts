@@ -62,6 +62,8 @@ interface InboundBasics extends Listen {
   addrs?: Addr[]
   // The outbound block a client link is built from, shaped by protocol.
   out_json?: Record<string, unknown>
+  // Opaque application metadata; the panel stores it but does not interpret its keys.
+  metadata?: Record<string, unknown> | null
 }
 
 interface ShadowTLSHandShake extends Dial {
