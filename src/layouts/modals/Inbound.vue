@@ -383,7 +383,7 @@ export default {
       this.loading = true
       const inboundArray = await Data().loadInbounds([id])
       this.inbound = inboundArray[0]
-      this.metadataText = JSON.stringify(this.inbound.metadata ?? {}, null, 2)
+      this.metadataText = JSON.stringify(this.inbound.metadata === undefined ? {} : this.inbound.metadata, null, 2)
       if (this.HasInData.includes(this.inbound.type) && this.inbound.out_json == null) {
         this.inbound.out_json = {}
       }
