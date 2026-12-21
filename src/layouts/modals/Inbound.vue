@@ -206,6 +206,21 @@
               </v-card>
             </v-window-item>
           </v-window>
+          <v-card class="mt-4">
+            <v-card-title class="text-subtitle-1">Metadata (JSON)</v-card-title>
+            <v-card-text>
+              <v-textarea
+                v-model="metadataText"
+                label="任意扩展数据（JSON 对象或 null）"
+                hint="由外部管理程序定义字段；S-UI 不解释这些内容。"
+                persistent-hint
+                auto-grow
+                rows="4"
+                :error-messages="metadataValid ? [] : ['请输入有效的 JSON 对象或 null']"
+                spellcheck="false"
+              />
+            </v-card-text>
+          </v-card>
         </v-container>
       </v-card-text>
       <v-card-actions>
@@ -278,6 +293,7 @@ export default {
   data() {
     return {
       inbound: createInbound("direct",{ id:0, "tag": "" }),
+      metadataText: "{}",
       title: "add",
       loading: false,
       side: "s",
@@ -327,7 +343,16 @@ export default {
     }
   },
   computed: {
+    metadataValid() {
+      try {
+        const value = JSON.parse(this.metadataText)
+        return value === null || (typeof value === 'object' && !Array.isArray(value))
+      } catch {
+        return false
+      }
+    },
     validate() {
+      if (!this.metadataValid) return false
       if (this.inbound == undefined) return false
       if (this.inbound.tag == "") return false
       if (this.inbound.listen_port > 65535 || this.inbound.listen_port < 1) return false
@@ -358,6 +383,7 @@ export default {
       this.loading = true
       const inboundArray = await Data().loadInbounds([id])
       this.inbound = inboundArray[0]
+      this.metadataText = JSON.stringify(this.inbound.metadata ?? {}, null, 2)
       if (this.HasInData.includes(this.inbound.type) && this.inbound.out_json == null) {
         this.inbound.out_json = {}
       }
@@ -370,7 +396,8 @@ export default {
       }
       else {
         const port = RandomUtil.randomIntRange(10000, 60000)
-        this.inbound = createInbound("direct",{ id: 0, tag: "direct-"+port ,listen: "::", listen_port: port })
+        this.inbound = createInbound("direct",{ id: 0, tag: "direct-"+port ,listen: "::", listen_port: port, metadata: {} })
+        this.metadataText = "{}"
         if (this.HasInData.includes(this.inbound.type)){
           this.inbound.addrs = []
           this.inbound.out_json = {}
@@ -401,6 +428,7 @@ export default {
         : { id: this.inbound.id, tag: tag, listen: this.inbound.listen?? "::", listen_port: this.inbound.listen_port }
       // The switch is not part of the type: a disabled inbound stays disabled
       if (this.inbound.enable !== undefined) Object.assign(prevConfig, { enable: this.inbound.enable })
+      if (this.inbound.metadata !== undefined) Object.assign(prevConfig, { metadata: this.inbound.metadata })
       this.inbound = createInbound(this.inbound.type, prevConfig)
       if (this.HasInData.includes(this.inbound.type)){
         this.inbound.addrs = []
@@ -423,6 +451,15 @@ export default {
       // check duplicate tag
       const isDuplicatedTag = Data().checkTag("inbound", this.inbound.id, this.inbound.tag)
       if (isDuplicatedTag) return
+
+      // Parse the opaque metadata separately from sing-box protocol options.
+      try {
+        const metadata = JSON.parse(this.metadataText)
+        if (metadata !== null && (typeof metadata !== 'object' || Array.isArray(metadata))) return
+        this.inbound.metadata = metadata
+      } catch {
+        return
+      }
 
       // save data
       this.loading = true
